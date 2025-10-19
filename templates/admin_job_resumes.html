@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Resumes - {{ job.title }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/admin-hr-styles.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-file-earmark-person me-2"></i>Secure AI Resume Analyzer
+      </a>
+      <div class="navbar-nav ms-auto">
+        <span class="navbar-text me-3">
+          <i class="bi bi-person-circle me-1"></i>Admin Dashboard
+        </span>
+        <a class="nav-link" href="{{ url_for('login') }}">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h2 class="card-title text-primary mb-2">
+                  <i class="bi bi-file-earmark-person me-2"></i>Resumes for {{ job.title }}
+                </h2>
+                <p class="text-muted mb-0">View and manage uploaded resumes for this job posting</p>
+              </div>
+              <a href="{{ url_for('admin_list_jobs') }}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Jobs
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Job Details Card -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">
+              <i class="bi bi-briefcase me-2"></i>Job Details
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-8">
+                <h6 class="text-primary mb-2">{{ job.title }}</h6>
+                <p class="text-muted mb-0">
+                    {{ job.description[:300] }}
+                    {% if job.description|length > 200 %}
+    ...          <a href="#" data-bs-toggle="modal" data-bs-target="#jobDescriptionModal">Read more</a>
+                 {% endif %}
+                </p>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <small class="text-muted">
+                  <i class="bi bi-calendar me-1"></i>
+                  Created: {{ job.created_at.strftime('%b %d, %Y') }}
+                </small>
+                <br>
+                <span class="badge bg-primary mt-1">
+                  <i class="bi bi-people me-1"></i>
+                  {{ resumes|length }} Resume{{ 's' if resumes|length != 1 else '' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resumes List -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">
+              <i class="bi bi-list-ul me-2"></i>Uploaded Resumes
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            {% if resumes %}
+              <div class="table-responsive">
+                <table id="adminjobsTable" class="table table-hover mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-hash me-2"></i>ID
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-file-earmark-pdf me-2"></i>Filename
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-graph-up me-2"></i>Score
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-check-circle me-2"></i>Status
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-calendar me-2"></i>Uploaded
+                      </th>
+                      <th class="border-0 py-3 px-4 text-center">
+                        <i class="bi bi-download me-2"></i>Actions
+                      </th>
+                    </tr>
+                  </thead>
+  <tbody>
+    {% for r in resumes %}
+                    <tr class="border-bottom">
+                      <td class="py-4 px-4">
+                        <span class="badge bg-secondary">#{{ r.id }}</span>
+                      </td>
+                      <td class="py-4 px-4">
+                        <div class="d-flex align-items-center">
+                          <i class="bi bi-file-earmark-pdf text-danger me-2"></i>
+                          <span class="fw-semibold">{{ r.filename }}</span>
+                        </div>
+                      </td>
+                      <td class="py-4 px-4">
+                        <div class="d-flex align-items-center">
+                          <div class="progress me-2" style="width: 60px; height: 8px;">
+                            <div class="progress-bar 
+                              {% if r.score >= 70 %}bg-success
+                              {% elif r.score >= 40 %}bg-warning
+                              {% else %}bg-danger
+                              {% endif %}" 
+                              style="width: {{ r.score }}%">
+                            </div>
+                          </div>
+                          <span class="fw-bold 
+                            {% if r.score >= 70 %}text-success
+                            {% elif r.score >= 40 %}text-warning
+                            {% else %}text-danger
+                            {% endif %}">
+                            {{ r.score }}%
+                          </span>
+                        </div>
+                      </td>
+                      <td class="py-4 px-4">
+                        <span class="badge 
+                          {% if r.status == 'approved' %}bg-success
+                          {% elif r.status == 'rejected' %}bg-danger
+                          {% else %}bg-warning
+                          {% endif %}">
+                          <i class="bi 
+                            {% if r.status == 'approved' %}bi-check-circle
+                            {% elif r.status == 'rejected' %}bi-x-circle
+                            {% else %}bi-clock
+                            {% endif %} me-1"></i>
+                          {{ r.status.title() }}
+                        </span>
+                      </td>
+                      <td class="py-4 px-4">
+                        <small class="text-muted">
+                          {{ r.uploaded_at.strftime('%b %d, %Y') }}
+                          <br>
+                          {{ r.uploaded_at.strftime('%I:%M %p') }}
+                        </small>
+                      </td>
+                      <td class="py-4 px-4 text-center">
+                        <div class="btn-group btn-group-sm" role="group">
+                          <a href="{{ url_for('hr_uploaded_file', filename=r.filename) }}" 
+                             class="btn btn-outline-primary" 
+                             title="Download Resume">
+                            <i class="bi bi-download"></i>
+                          </a>
+                          <button class="btn btn-outline-info" 
+                                  title="View Details"
+                                  data-resume-id="{{ r.id }}"
+                                  data-filename="{{ r.filename }}"
+                                  data-score="{{ r.score }}"
+                                  data-status="{{ r.status }}"
+                                  data-uploaded="{{ r.uploaded_at.strftime('%b %d, %Y at %I:%M %p') }}"
+                                  onclick="showResumeDetailsFromButton(this)">
+                            <i class="bi bi-eye"></i>
+                          </button>
+                        </div>
+                      </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+              </div>
+            {% else %}
+              <div class="text-center py-5">
+                <i class="bi bi-file-earmark-person display-1 text-muted"></i>
+                <h5 class="text-muted mt-3">No Resumes Yet</h5>
+                <p class="text-muted">No resumes have been uploaded for this job posting.</p>
+                <a href="{{ url_for('admin_list_jobs') }}" class="btn btn-primary">
+                  <i class="bi bi-arrow-left me-2"></i>Back to Jobs
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resume Details Modal -->
+  <div class="modal fade" id="resumeDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">
+            <i class="bi bi-file-earmark-person me-2"></i>Resume Details
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h6 class="text-primary">File Information</h6>
+              <p><strong>Filename:</strong> <span id="modal-filename"></span></p>
+              <p><strong>Uploaded:</strong> <span id="modal-uploaded"></span></p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-primary">Analysis Results</h6>
+              <p><strong>Score:</strong> <span id="modal-score" class="fw-bold"></span></p>
+              <p><strong>Status:</strong> <span id="modal-status"></span></p>
+            </div>
+          </div>
+          <div class="mt-3">
+            <h6 class="text-primary">Score Breakdown</h6>
+            <div class="progress mb-2" style="height: 20px;">
+              <div id="modal-progress" class="progress-bar" style="width: 0%">
+                <span id="modal-progress-text">0%</span>
+              </div>
+            </div>
+            <small class="text-muted">
+              <i class="bi bi-info-circle me-1"></i>
+              Score is calculated based on keyword matching and content relevance to the job description.
+            </small>
+          </div>
+          
+          <!-- Detailed Analysis Section -->
+          <div class="mt-4" id="detailed-analysis-section">
+            <h6 class="text-primary mb-3">
+              <i class="bi bi-clipboard-data me-2"></i>Detailed Analysis
+            </h6>
+            
+            <!-- Loading/No Data Message -->
+            <div id="no-analysis-message" class="text-center py-4" style="display: none;">
+              <div class="text-muted">
+                <i class="bi bi-info-circle me-2"></i>
+                <span id="no-analysis-text">Loading detailed analysis...</span>
+              </div>
+            </div>
+            
+            <!-- Present Skills -->
+            <div class="mb-4" id="present-skills-section" style="display: none;">
+              <h6 class="text-success">
+                <i class="bi bi-check-circle me-2"></i>Skills Present in Resume
+              </h6>
+              <div id="present-skills" class="row">
+                <!-- Skills will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Missing Skills -->
+            <div class="mb-4" id="missing-skills-section" style="display: none;">
+              <h6 class="text-danger">
+                <i class="bi bi-x-circle me-2"></i>Skills Missing from Resume
+              </h6>
+              <div id="missing-skills" class="row">
+                <!-- Skills will be populated by JavaScript -->
+              </div>
+            </div>
+            
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" id="regenerate-analysis-btn" class="btn btn-info" style="display: none;">
+            <i class="bi bi-arrow-clockwise me-2"></i>Regenerate Analysis
+          </button>
+          <a href="#" id="modal-download-btn" class="btn btn-primary">
+            <i class="bi bi-download me-2"></i>Download Resume
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Job Description Modal -->
+    <div class="modal fade" id="jobDescriptionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+        <div class="modal-header bg-info text-white">
+            <h5 class="modal-title">Full Job Description</h5>
+             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+           <p style="white-space: pre-line;">{{ job.description }}</p>
+        </div>
+        </div>
+    </div>
+    </div>
+  
+  <!-- Detailed Analysis Data -->
+  <script type="application/json" id="detailed-analysis-data">
+  {
+    {% for r in resumes %}
+    "{{ r.id }}": {% if r.detailed_analysis %}{{ r.detailed_analysis|safe }}{% else %}null{% endif %}{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+  </script>
+
+  <!-- Custom JavaScript -->
+  
+   <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <!-- DataTables CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+  <!-- DataTables Buttons for Excel export -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+
+  <script>
+  $(document).ready(function () {
+    $('#adminjobsTable').DataTable({
+      dom: '<"row mb-3"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
+           '<"row mb-3"<"col-sm-12"B>>' +
+           '<"row"<"col-sm-12"tr>>' +
+           '<"row mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+      buttons: [
+        {
+          extend: 'excelHtml5',
+          text: '<i class="bi bi-file-earmark-excel me-2"></i>Export to Excel',
+          className: 'btn btn-primary btn-sm',
+          title: 'Resumes List - {{ job.title }}',
+          filename: 'resumes_{{ job.title|replace(" ", "_") }}_' + new Date().toISOString().split('T')[0],
+          exportOptions: {
+            columns: [0, 1, 2, 3, 4] // Export ID, Filename, Score, Status, Uploaded columns
+          }
+        }
+      ],
+      order: [[4, 'desc']], // Default sort by Uploaded date descending
+      columnDefs: [
+        { orderable: false, targets: 5 } // Disable sorting on Actions column
+      ],
+      language: {
+        searchPlaceholder: "Search resumes...",
+        search: "",
+        lengthMenu: "Display _MENU_ entries",
+        zeroRecords: "No matching resumes found. Try adjusting your search criteria.",
+        info: "Showing _START_ to _END_ of _TOTAL_ resumes",
+        infoEmpty: "No resumes available",
+        infoFiltered: "(filtered from _MAX_ total resumes)",
+        paginate: {
+          first: '<i class="bi bi-chevron-double-left"></i>',
+          previous: '<i class="bi bi-chevron-left"></i>',
+          next: '<i class="bi bi-chevron-right"></i>',
+          last: '<i class="bi bi-chevron-double-right"></i>'
+        }
+      },
+      pageLength: 10,
+      lengthMenu: [[5, 10, 25, 50, -1], [5, 10, 25, 50, "All"]],
+      responsive: true,
+      initComplete: function() {
+        // Add custom styling after table initialization
+        $('.dataTables_length select').addClass('form-select form-select-sm');
+        $('.dataTables_filter input').addClass('form-control form-control-sm');
+        
+        // Add tooltips to action buttons
+        $('[title]').tooltip();
+        
+        // Add loading state to export button
+        $('.dt-button').on('click', function() {
+          var $btn = $(this);
+          var originalText = $btn.html();
+          $btn.html('<i class="bi bi-hourglass-split me-2"></i>Exporting...').prop('disabled', true);
+          
+          setTimeout(function() {
+            $btn.html(originalText).prop('disabled', false);
+          }, 2000);
+        });
+      }
+    });
+  });
+  </script>
+  <script>
+    // Get detailed analysis data from script tag
+    function getDetailedAnalysisData() {
+      try {
+        const scriptTag = document.getElementById('detailed-analysis-data');
+        if (scriptTag) {
+          return JSON.parse(scriptTag.textContent);
+        }
+      } catch (e) {
+        console.error('Error parsing detailed analysis data:', e);
+      }
+      return {};
+    }
+
+    // Show resume details modal from button data attributes
+    function showResumeDetailsFromButton(button) {
+      const id = button.getAttribute('data-resume-id');
+      const filename = button.getAttribute('data-filename');
+      const score = parseFloat(button.getAttribute('data-score'));
+      const status = button.getAttribute('data-status');
+      const uploaded = button.getAttribute('data-uploaded');
+      
+      // Get detailed analysis from the script tag data
+      const analysisData = getDetailedAnalysisData();
+      const detailedAnalysis = analysisData[id] || null;
+      
+      showResumeDetails(id, filename, score, status, uploaded, detailedAnalysis);
+    }
+    
+    // Show resume details modal
+    function showResumeDetails(id, filename, score, status, uploaded, detailedAnalysis = null) {
+      document.getElementById('modal-filename').textContent = filename;
+      document.getElementById('modal-uploaded').textContent = uploaded;
+      document.getElementById('modal-score').textContent = score + '%';
+      document.getElementById('modal-status').innerHTML = getStatusBadge(status);
+      
+      // Update progress bar
+      const progressBar = document.getElementById('modal-progress');
+      const progressText = document.getElementById('modal-progress-text');
+      progressBar.style.width = score + '%';
+      progressText.textContent = score + '%';
+      
+      // Set progress bar color
+      progressBar.className = 'progress-bar';
+      if (score >= 70) {
+        progressBar.classList.add('bg-success');
+      } else if (score >= 40) {
+        progressBar.classList.add('bg-warning');
+      } else {
+        progressBar.classList.add('bg-danger');
+      }
+      
+      // Set download link
+      document.getElementById('modal-download-btn').href = "{{ url_for('hr_uploaded_file', filename='') }}" + filename;
+      
+      // Set resume ID for regenerate button
+      document.getElementById('regenerate-analysis-btn').setAttribute('data-resume-id', id);
+      
+      // Populate detailed analysis if available
+      if (detailedAnalysis && (detailedAnalysis.present || detailedAnalysis.missing)) {
+        populateDetailedAnalysis(detailedAnalysis);
+        // Hide loading message and show analysis sections
+        document.getElementById('no-analysis-message').style.display = 'none';
+        document.getElementById('present-skills-section').style.display = 'block';
+        document.getElementById('missing-skills-section').style.display = 'block';
+        document.getElementById('regenerate-analysis-btn').style.display = 'none';
+      } else {
+        // Show message that detailed analysis is not available
+        document.getElementById('no-analysis-message').style.display = 'block';
+        document.getElementById('no-analysis-text').textContent = 'Detailed analysis not available for this resume. Click "Regenerate Analysis" to create detailed analysis.';
+        document.getElementById('present-skills-section').style.display = 'none';
+        document.getElementById('missing-skills-section').style.display = 'none';
+        document.getElementById('category-breakdown-section').style.display = 'none';
+        document.getElementById('regenerate-analysis-btn').style.display = 'inline-block';
+      }
+      
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById('resumeDetailsModal'));
+      modal.show();
+    }
+    
+    // Get status badge HTML
+    function getStatusBadge(status) {
+      const statusClass = status === 'approved' ? 'bg-success' : 
+                         status === 'rejected' ? 'bg-danger' : 'bg-warning';
+      const iconClass = status === 'approved' ? 'bi-check-circle' : 
+                       status === 'rejected' ? 'bi-x-circle' : 'bi-clock';
+      return `<span class="badge ${statusClass}">
+                <i class="bi ${iconClass} me-1"></i>
+                ${status.charAt(0).toUpperCase() + status.slice(1)}
+              </span>`;
+    }
+    
+    // Populate detailed analysis in modal
+    function populateDetailedAnalysis(analysis) {
+      // Populate present skills
+      const presentSkillsDiv = document.getElementById('present-skills');
+      if (analysis.present && analysis.present.length > 0) {
+        presentSkillsDiv.innerHTML = analysis.present.map(skill => 
+          `<div class="col-md-3 mb-2">
+            <span class="badge bg-success me-1 mb-1">
+              <i class="bi bi-check-circle me-1"></i>${skill}
+            </span>
+          </div>`
+        ).join('');
+      } else {
+        presentSkillsDiv.innerHTML = '<div class="col-12"><p class="text-muted">No specific skills identified in resume.</p></div>';
+      }
+      
+      // Populate missing skills
+      const missingSkillsDiv = document.getElementById('missing-skills');
+      if (analysis.missing && analysis.missing.length > 0) {
+        missingSkillsDiv.innerHTML = analysis.missing.map(skill => 
+          `<div class="col-md-3 mb-2">
+            <span class="badge bg-danger me-1 mb-1">
+              <i class="bi bi-x-circle me-1"></i>${skill}
+            </span>
+          </div>`
+        ).join('');
+      } else {
+        missingSkillsDiv.innerHTML = '<div class="col-12"><p class="text-muted">All required skills are present in resume.</p></div>';
+      }
+      
+    }
+    
+    // Add hover effects to table rows
+    document.querySelectorAll('tbody tr').forEach(row => {
+      row.addEventListener('mouseenter', function() {
+        this.style.transform = 'scale(1.01)';
+        this.style.boxShadow = '0 4px 15px rgba(0,0,0,0.1)';
+      });
+      
+      row.addEventListener('mouseleave', function() {
+        this.style.transform = 'scale(1)';
+        this.style.boxShadow = 'none';
+      });
+    });
+    
+    // Regenerate analysis button functionality
+    document.getElementById('regenerate-analysis-btn').addEventListener('click', function() {
+      const resumeId = this.getAttribute('data-resume-id');
+      if (resumeId) {
+        // Show loading state
+        this.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Regenerating...';
+        this.disabled = true;
+        
+        // Make AJAX request to regenerate analysis
+        fetch(`/admin/regenerate-analysis/${resumeId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Reload the page to show updated analysis
+            location.reload();
+          } else {
+            alert('Failed to regenerate analysis: ' + (data.error || 'Unknown error'));
+            // Reset button
+            this.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Regenerate Analysis';
+            this.disabled = false;
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Failed to regenerate analysis. Please try again.');
+          // Reset button
+          this.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Regenerate Analysis';
+          this.disabled = false;
+        });
+      }
+    });
+    
+    // Add smooth animations on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      const cards = document.querySelectorAll('.card');
+      cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+          card.style.transition = 'all 0.6s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        }, index * 100);
+      });
+    });
+    
+    // Add click animation to buttons
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        this.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          this.style.transform = 'scale(1)';
+        }, 150);
+      });
+    });
+  </script>
+</body>
+</html>

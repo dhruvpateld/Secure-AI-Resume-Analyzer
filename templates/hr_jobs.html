@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HR Upload</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/admin-hr-styles.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-upload me-2"></i>Secure AI Resume Analyzer
+      </a>
+      <div class="navbar-nav ms-auto">
+        <span class="navbar-text me-3">
+          <i class="bi bi-person-circle me-1"></i>HR Dashboard
+        </span>
+        <a class="nav-link" href="{{ url_for('login') }}">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h2 class="card-title text-primary mb-3">
+              <i class="bi bi-upload me-2"></i>Resume Upload
+            </h2>
+            <p class="text-muted mb-0">Upload resumes for job analysis and scoring</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jobs List -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">
+              <i class="bi bi-list-ul me-2"></i>Available Jobs
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            {% if jobs %}
+              <div class="table-responsive">
+                <table id="hrjobsTable" class="table table-hover mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-briefcase me-2"></i>Job Title
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-file-text me-2"></i>Description
+                      </th>
+                      <th class="border-0 py-3 px-4">
+                        <i class="bi bi-calendar me-2"></i>Created
+                      </th>
+                      <th class="border-0 py-3 px-4 text-center">
+                        <i class="bi bi-upload me-2"></i>Upload Resume
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for j in jobs %}
+                    <tr class="border-bottom">
+                      <td class="py-4 px-4">
+                        <h6 class="mb-1 text-primary fw-semibold">{{ j.title }}</h6>
+                      </td>
+                      <td class="py-4 px-4">
+                        <p class="mb-1 text-muted small">
+                          {{ j.description[:180] }}{% if j.description|length > 180 %}...{% endif %}
+                        </p>
+                        {% if j.description|length > 180 %}
+                        <button type="button" class="btn btn-sm btn-outline-primary view-description-btn" 
+                                data-bs-toggle="modal" data-bs-target="#descriptionModal" 
+                                data-title="{{ j.title }}" data-description="{{ j.description }}">
+                          <i class="bi bi-eye me-1"></i>View Full Description
+                        </button>
+                        {% endif %}
+                      </td>
+                      <td class="py-4 px-4">
+                        <small class="text-muted">
+                          {{ j.created_at.strftime('%b %d, %Y') }}
+                        </small>
+                      </td>
+                      <td class="py-4 px-4 text-center">
+                        <form action="{{ url_for('hr_upload_resume', job_id=j.id) }}" method="post" enctype="multipart/form-data" class="upload-form">
+                          <div class="upload-section">
+                            <div class="file-input-wrapper mb-2">
+                              <input type="file" name="resume" accept="application/pdf" required class="form-control form-control-sm" id="file-{{ j.id }}">
+                              <label for="file-{{ j.id }}" class="file-label">
+                                <i class="bi bi-cloud-upload me-1"></i>Choose PDF
+                              </label>
+                            </div>
+                            <div class="threshold-wrapper mb-2">
+                              <label class="form-label small">Threshold %</label>
+                              <input type="number" name="threshold" value="40" min="0" max="100" class="form-control form-control-sm threshold-input">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm upload-btn">
+                              <i class="bi bi-upload me-1"></i>Upload
+                            </button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <div class="text-center py-5">
+                <i class="bi bi-briefcase display-1 text-muted"></i>
+                <h5 class="text-muted mt-3">No Jobs Available</h5>
+                <p class="text-muted">No job postings are available for resume upload.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+ 
+  <!-- Description Modal -->
+<div class="modal fade" id="descriptionModal" tabindex="-1" aria-labelledby="descriptionModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="descriptionModalLabel">Job Description</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <h6 id="modalJobTitle" class="text-primary mb-3"></h6>
+        <div id="modalJobDescription" class="text-muted job-description-content" 
+             style="white-space: pre-line; line-height: 1.6; max-height: 60vh; overflow-y: auto; padding: 15px; background-color: #f8f9fa; border-radius: 5px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <!-- DataTables CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+  <!-- DataTables & Buttons JS -->
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#hrjobsTable').DataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: '<i class="bi bi-file-earmark-excel me-1"></i>Export to Excel',
+                    className: 'btn btn-success btn-sm',
+                    title: 'Jobs List - Resume Analyzer',
+                    exportOptions: {
+                        columns: [0, 1, 2],
+                        format: {
+                            body: function (data, row, column, node) {
+                                // For the description column (column index 1)
+                                if (column === 1) {
+                                    // Get the full description from the button's data attribute
+                                    const button = node.querySelector('.view-description-btn');
+                                    if (button) {
+                                        return button.getAttribute('data-description');
+                                    }
+                                    // If no button, return the truncated text without HTML
+                                    return data.replace(/<[^>]*>/g, '')
+                                              .replace(/\s+/g, ' ')
+                                              .trim();
+                                }
+                                // For other columns, just remove HTML tags
+                                return data.replace(/<[^>]*>/g, '')
+                                          .replace(/\s+/g, ' ')
+                                          .trim();
+                            }
+                        }
+                    },
+                    customize: function (xlsx) {
+                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                        var styles = xlsx.xl['styles.xml'];
+                        
+                        // First, let's find or create a style with top alignment and default (black) text
+                        var cellXfs = $('cellXfs', styles);
+                        var topAlignStyleIndex = null;
+                        
+                        // Look for existing top alignment style
+                        $('xf', cellXfs).each(function(index) {
+                            var xf = $(this);
+                            if (xf.find('alignment[vertical="top"]').length > 0) {
+                                topAlignStyleIndex = index;
+                                return false;
+                            }
+                        });
+                        
+                        // If no top alignment style exists, create one
+                        if (topAlignStyleIndex === null) {
+                            // Count existing styles to get the new index
+                            topAlignStyleIndex = $('xf', cellXfs).length;
+                            
+                            // Add new style with top alignment and default formatting
+                            cellXfs.append(
+                                '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">' +
+                                '<alignment vertical="top" wrapText="1"/>' +
+                                '</xf>'
+                            );
+                        }
+                        
+                        // Apply the top alignment style to all data cells
+                        $('row', sheet).each(function () {
+                            var row = $(this);
+                            // Skip header row (usually row 1)
+                            var rowIndex = parseInt(row.attr('r'));
+                            if (rowIndex > 1) { // Apply to data rows only (skip header)
+                                $('c', row).each(function () {
+                                    var cell = $(this);
+                                    // Only apply to non-header cells (columns 0, 1, 2)
+                                    cell.attr('s', topAlignStyleIndex);
+                                });
+                            }
+                        });
+                    }
+                }
+            ],
+            paging: true,
+            pageLength: 5,
+            lengthMenu: [[5, 10, 25, 50, -1], [5, 10, 25, 50, "All"]],
+            searching: true,
+            info: false,
+            ordering: true,
+            order: [[2, 'desc']],
+            columnDefs: [
+                { orderable: false, targets: 3 }
+            ],
+            language: {
+                search: "Search jobs:",
+                lengthMenu: "Show _MENU_ entries"
+            }
+        });
+    });
+</script>
+
+  <!-- Custom JavaScript -->
+  <script>
+    // File upload validation and preview
+    document.querySelectorAll('input[type="file"]').forEach(input => {
+      input.addEventListener('change', function() {
+        const file = this.files[0];
+        const label = this.nextElementSibling;
+        
+        if (file) {
+          // Validate file type
+          if (file.type !== 'application/pdf') {
+            alert('Please select a PDF file only.');
+            this.value = '';
+            label.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Choose PDF';
+            return;
+          }
+          
+          // Validate file size (max 10MB)
+          if (file.size > 10 * 1024 * 1024) {
+            alert('File size must be less than 10MB.');
+            this.value = '';
+            label.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Choose PDF';
+            return;
+          }
+          
+          // Update label with file name
+          label.innerHTML = `<i class="bi bi-file-pdf me-1"></i>${file.name}`;
+          label.style.background = 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
+        } else {
+          label.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Choose PDF';
+          label.style.background = 'linear-gradient(135deg, #17a2b8 0%, #138496 100%)';
+        }
+      });
+    });
+
+    // Threshold input validation
+    document.querySelectorAll('.threshold-input').forEach(input => {
+      input.addEventListener('input', function() {
+        const value = parseInt(this.value);
+        if (value < 0) this.value = 0;
+        if (value > 100) this.value = 100;
+        
+        // Add visual feedback
+        if (value >= 70) {
+          this.style.borderColor = '#28a745';
+          this.style.color = '#28a745';
+        } else if (value >= 40) {
+          this.style.borderColor = '#ffc107';
+          this.style.color = '#ffc107';
+        } else {
+          this.style.borderColor = '#dc3545';
+          this.style.color = '#dc3545';
+        }
+      });
+    });
+
+    // Form submission with loading state
+    document.querySelectorAll('.upload-form').forEach(form => {
+      form.addEventListener('submit', function(e) {
+        const fileInput = this.querySelector('input[type="file"]');
+        const thresholdInput = this.querySelector('.threshold-input');
+        const submitBtn = this.querySelector('.upload-btn');
+        
+        // Validate file
+        if (!fileInput.files[0]) {
+          e.preventDefault();
+          alert('Please select a PDF file to upload.');
+          return;
+        }
+        
+        // Validate threshold
+        const threshold = parseInt(thresholdInput.value);
+        if (isNaN(threshold) || threshold < 0 || threshold > 100) {
+          e.preventDefault();
+          alert('Please enter a valid threshold percentage (0-100).');
+          return;
+        }
+        
+        // Show loading state
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Uploading...';
+        submitBtn.disabled = true;
+        
+        // Add progress indicator
+        const progressDiv = document.createElement('div');
+        progressDiv.className = 'progress mt-2';
+        progressDiv.innerHTML = '<div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%"></div>';
+        this.appendChild(progressDiv);
+        
+        // Simulate progress
+        let progress = 0;
+        const interval = setInterval(() => {
+          progress += 10;
+          progressDiv.querySelector('.progress-bar').style.width = progress + '%';
+          if (progress >= 100) {
+            clearInterval(interval);
+          }
+        }, 100);
+      });
+    });
+
+    // Add hover effects to table rows
+    document.querySelectorAll('tbody tr').forEach(row => {
+      row.addEventListener('mouseenter', function() {
+        this.style.transform = 'scale(1.02)';
+        this.style.boxShadow = '0 4px 15px rgba(0,0,0,0.1)';
+      });
+      
+      row.addEventListener('mouseleave', function() {
+        this.style.transform = 'scale(1)';
+        this.style.boxShadow = 'none';
+      });
+    });
+
+    // Add smooth animations
+    document.addEventListener('DOMContentLoaded', function() {
+      // Animate cards on load
+      const cards = document.querySelectorAll('.card');
+      cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+          card.style.transition = 'all 0.6s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        }, index * 100);
+      });
+    });
+
+    // Add confirmation for uploads
+    document.querySelectorAll('.upload-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        const form = this.closest('form');
+        const fileInput = form.querySelector('input[type="file"]');
+        const threshold = form.querySelector('.threshold-input').value;
+        
+        if (fileInput.files[0]) {
+          const fileName = fileInput.files[0].name;
+          if (!confirm(`Upload "${fileName}" with ${threshold}% threshold?`)) {
+            e.preventDefault();
+          }
+        }
+      });
+    });
+
+    // Description modal functionality
+const descriptionModal = document.getElementById('descriptionModal');
+if (descriptionModal) {
+  descriptionModal.addEventListener('show.bs.modal', function(event) {
+    const button = event.relatedTarget;
+    const jobTitle = button.getAttribute('data-title');
+    const jobDescription = button.getAttribute('data-description');
+    
+    const modalTitle = descriptionModal.querySelector('#modalJobTitle');
+    const modalDescription = descriptionModal.querySelector('#modalJobDescription');
+    
+    modalTitle.textContent = jobTitle;
+    modalDescription.textContent = jobDescription;
+  });
+}
+  </script>
+</body>
+</html>

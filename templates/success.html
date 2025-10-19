@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Success - Resume Analyzer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/admin-hr-styles.css') }}" rel="stylesheet">
+</head>
+<body>
+  <div class="success-page d-flex align-items-center">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+          <div class="success-card p-5">
+            <!-- Header -->
+            <div class="text-center mb-4">
+              <i class="bi bi-check-circle-fill success-icon"></i>
+              <h1 class="success-title">Login Successful!</h1>
+              <p class="success-subtitle">Welcome to your dashboard</p>
+            </div>
+
+            <!-- Success Animation -->
+            <div class="success-animation mb-4">
+              <div class="success-checkmark">
+                <div class="check-icon">
+                  <span class="icon-line line-tip"></span>
+                  <span class="icon-line line-long"></span>
+                  <div class="icon-circle"></div>
+                  <div class="icon-fix"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Loading Section -->
+            <div class="loading-section text-center">
+              <div class="success-spinner mb-3">
+                <div class="spinner-dot"></div>
+                <div class="spinner-dot"></div>
+                <div class="spinner-dot"></div>
+              </div>
+              <p class="loading-text">Redirecting to your dashboard...</p>
+              <div class="progress-container">
+                <div class="progress-bar-success" id="progressBar"></div>
+              </div>
+            </div>
+
+            <!-- User Info -->
+            <div class="user-info mt-4">
+              <div class="user-role-badge">
+                <i class="bi bi-person-check me-2"></i>
+                <span id="userRoleText">Loading...</span>
+              </div>
+            </div>
+
+            <!-- Help Text -->
+            <div class="text-center mt-4">
+              <small class="help-text">
+                <i class="bi bi-info-circle me-1"></i>
+                You will be automatically redirected in a few seconds
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Get user role from template variable
+    const userRole = "{{ user_role }}";
+    
+    // Update user role text
+    function updateUserRoleText() {
+      const roleText = document.getElementById('userRoleText');
+      if (userRole === 'admin') {
+        roleText.textContent = 'Administrator';
+      } else if (userRole === 'hr') {
+        roleText.textContent = 'HR Manager';
+      } else {
+        roleText.textContent = 'User';
+      }
+    }
+
+    // Progress bar animation
+    function animateProgressBar() {
+      const progressBar = document.getElementById('progressBar');
+      let width = 0;
+      const interval = setInterval(() => {
+        width += 2;
+        progressBar.style.width = width + '%';
+        if (width >= 100) {
+          clearInterval(interval);
+        }
+      }, 40); // 2 seconds total (2000ms / 50 steps = 40ms per step)
+    }
+
+    // Redirect based on user role after 2 seconds
+    function redirectUser() {
+      setTimeout(function() {
+        if (userRole === 'admin') {
+          window.location.href = "{{ url_for('admin_list_jobs') }}";
+        } else if (userRole === 'hr') {
+          window.location.href = "{{ url_for('hr_list_jobs') }}";
+        } else {
+          // For other roles, stay on success page or redirect to login
+          window.location.href = "{{ url_for('login') }}";
+        }
+      }, 2000); // 2 second delay
+    }
+
+    // Initialize page
+    window.addEventListener('load', () => {
+      updateUserRoleText();
+      animateProgressBar();
+      redirectUser();
+    });
+
+    // Add some interactive effects
+    document.addEventListener('DOMContentLoaded', () => {
+      // Add hover effect to success card
+      const successCard = document.querySelector('.success-card');
+      successCard.addEventListener('mouseenter', () => {
+        successCard.style.transform = 'translateY(-5px)';
+      });
+      
+      successCard.addEventListener('mouseleave', () => {
+        successCard.style.transform = 'translateY(0)';
+      });
+    });
+  </script>
+</body>
+</html>
